@@ -64,7 +64,7 @@ This MCP server provides secure access to the local filesystem via the Model Con
 
 - **search_within_files**
   - Search for text within file contents across directory trees
-  - Parameters: `path` (required): Starting directory for the search, `substring` (required): Text to search for within file contents, `depth` (optional): Maximum directory depth to search, `max_results` (optional): Maximum number of results to return (default: 1000)
+  - Parameters: `path` (required): Directory to search recursively, or a single file to search within, `substring` (required): Text to search for within file contents, `depth` (optional): Maximum directory depth to search, `max_results` (optional): Maximum number of results to return (default: 1000)
 
 - **get_file_info**
   - Retrieve detailed metadata about a file or directory

@@ -115,16 +115,33 @@ func (fs *FilesystemHandler) HandleSearchWithinFiles(
 		}, nil
 	}
 
+	// A single file is also a valid search target. The walk below handles a
+	// file root by visiting just that file, but it silently skips files that
+	// are too large or not text. For an explicitly named file, report why
+	// instead of returning a misleading "no occurrences".
 	if !info.IsDir() {
-		return &mcp.CallToolResult{
-			Content: []mcp.Content{
-				mcp.TextContent{
-					Type: "text",
-					Text: "Error: search path must be a directory",
+		if info.Size() > MAX_SEARCHABLE_SIZE {
+			return &mcp.CallToolResult{
+				Content: []mcp.Content{
+					mcp.TextContent{
+						Type: "text",
+						Text: fmt.Sprintf("Error: %s is too large to search (%d bytes; limit %d)", path, info.Size(), MAX_SEARCHABLE_SIZE),
+					},
 				},
-			},
-			IsError: true,
-		}, nil
+				IsError: true,
+			}, nil
+		}
+		if mimeType := detectMimeType(validPath); !isTextFile(mimeType) {
+			return &mcp.CallToolResult{
+				Content: []mcp.Content{
+					mcp.TextContent{
+						Type: "text",
+						Text: fmt.Sprintf("Error: %s is not a text file (%s); only text files can be searched", path, mimeType),
+					},
+				},
+				IsError: true,
+			}, nil
+		}
 	}
 
 	// Perform the search
@@ -146,7 +163,7 @@ func (fs *FilesystemHandler) HandleSearchWithinFiles(
 			Content: []mcp.Content{
 				mcp.TextContent{
 					Type: "text",
-					Text: fmt.Sprintf("No occurrences of '%s' found in files under %s", substring, path),
+					Text: noMatchMessage(substring, path, info.IsDir()),
 				},
 			},
 		}, nil
@@ -209,7 +226,16 @@ func (fs *FilesystemHandler) HandleSearchWithinFiles(
 	}, nil
 }
 
-// searchWithinFiles searches for a substring within file contents
+// noMatchMessage words the empty result for a directory or a single file.
+func noMatchMessage(substring, path string, isDir bool) string {
+	if isDir {
+		return fmt.Sprintf("No occurrences of '%s' found in files under %s", substring, path)
+	}
+	return fmt.Sprintf("No occurrences of '%s' found in %s", substring, path)
+}
+
+// searchWithinFiles searches for a substring within file contents.
+// rootPath may be a directory (walked recursively) or a single file.
 func searchWithinFiles(
 	rootPath, substring string, maxDepth int, maxResults int, fs *FilesystemHandler,
 ) ([]SearchResult, error) {

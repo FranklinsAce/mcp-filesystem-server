@@ -39,6 +39,25 @@ func NewFilesystemServer(allowedDirs []string) (*server.MCPServer, error) {
 	), h.HandleReadFile)
 
 	s.AddTool(mcp.NewTool(
+		"read_file_lines",
+		mcp.WithDescription("Read a range of lines from a text file. Lines are 1-indexed and the range is inclusive. Pairs with search_within_files, which reports line numbers. Use this instead of read_file to read a slice of a large file without loading the whole thing."),
+		mcp.WithString("path",
+			mcp.Description("Path to the file to read"),
+			mcp.Required(),
+		),
+		mcp.WithNumber("start_line",
+			mcp.Description("First line to read (1-indexed, inclusive)"),
+			mcp.Required(),
+		),
+		mcp.WithNumber("end_line",
+			mcp.Description("Last line to read (1-indexed, inclusive). If omitted, reads to the end of the file (capped per call)."),
+		),
+		mcp.WithBoolean("number_lines",
+			mcp.Description("Prefix each returned line with its line number (default: true)"),
+		),
+	), h.HandleReadFileLines)
+
+	s.AddTool(mcp.NewTool(
 		"write_file",
 		mcp.WithDescription("Create a new file or overwrite an existing file with new content."),
 		mcp.WithString("path",
@@ -186,7 +205,7 @@ func NewFilesystemServer(allowedDirs []string) (*server.MCPServer, error) {
 		"search_within_files",
 		mcp.WithDescription("Search for text within file contents. Unlike search_files which only searches file names, this tool scans the actual contents of text files for matching substrings. Binary files are automatically excluded from the search. Reports file paths and line numbers where matches are found."),
 		mcp.WithString("path",
-			mcp.Description("Starting path for the search (must be a directory)"),
+			mcp.Description("Directory to search recursively, or a single file to search within"),
 			mcp.Required(),
 		),
 		mcp.WithString("substring",

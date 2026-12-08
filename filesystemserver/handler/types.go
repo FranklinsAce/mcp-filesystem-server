@@ -11,6 +11,8 @@ const (
 	MAX_SEARCH_RESULTS = 1000
 	// Maximum file size in bytes to search within (10MB)
 	MAX_SEARCHABLE_SIZE = 10 * 1024 * 1024
+	// Maximum number of lines returned by a single read_file_lines call
+	MAX_LINE_READ = 2000
 )
 
 type FileInfo struct {
